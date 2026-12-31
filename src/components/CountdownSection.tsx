@@ -126,12 +126,14 @@ export function CountdownSection({
                 />
               </div>
             </div>
-            <div className="flex items-center gap-3 text-xs text-[#D1C8BC] sm:whitespace-nowrap">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#D1C8BC] sm:whitespace-nowrap">
               <span className="numerals-lining">
                 {isCelebrating
                   ? `${countdown.targetYear} has arrived`
                   : `${countdown.yearProgress.toFixed(2)}% of ${countdown.targetYear - 1} complete`}
               </span>
+              <span aria-hidden="true">·</span>
+              <span>{countdown.timezoneLabel}</span>
               <span aria-hidden="true">·</span>
               <button
                 type="button"

@@ -7,29 +7,53 @@ export interface CountdownSnapshot {
   totalRemainingMs: number;
   isNewYear: boolean;
   yearProgress: number;
+  timezoneLabel: string;
+}
+
+/** Bangladesh Standard Time (Asia/Dhaka) is always UTC+06:00 (no DST). */
+export const BANGLADESH_UTC_OFFSET_HOURS = 6;
+export const BANGLADESH_TIMEZONE_LABEL = 'Bangladesh Time (GMT+6)';
+
+/**
+ * Returns the calendar date parts (year, month 1-12, day 1-31) in Bangladesh (GMT+6).
+ */
+export function getBangladeshDateParts(now: Date): {
+  year: number;
+  month: number;
+  day: number;
+} {
+  const shifted = new Date(now.getTime() + BANGLADESH_UTC_OFFSET_HOURS * 3600_000);
+  return {
+    year: shifted.getUTCFullYear(),
+    month: shifted.getUTCMonth() + 1,
+    day: shifted.getUTCDate(),
+  };
 }
 
 /**
- * Returns the local midnight timestamp for the upcoming January 1st.
- * If the current date is already January 1st–2nd, treats that year as the active celebration year.
+ * Returns the upcoming January 1st year in Bangladesh Standard Time (GMT+6).
+ * Stays on the arrived year through January 1st and 2nd in Bangladesh.
  */
 export function getTargetYear(now: Date): number {
-  const month = now.getMonth();
-  const day = now.getDate();
-  if (month === 0 && day <= 2) {
-    return now.getFullYear();
+  const { year, month, day } = getBangladeshDateParts(now);
+  if (month === 1 && day <= 2) {
+    return year;
   }
-  return now.getFullYear() + 1;
+  return year + 1;
 }
 
+/**
+ * Returns the exact UTC instant corresponding to 00:00:00 January 1st
+ * in Bangladesh Standard Time (GMT+06:00), which is Dec 31st 18:00:00 UTC.
+ */
 export function getTargetMidnight(targetYear: number): Date {
-  return new Date(targetYear, 0, 1, 0, 0, 0, 0);
+  return new Date(Date.UTC(targetYear, 0, 1, -BANGLADESH_UTC_OFFSET_HOURS, 0, 0, 0));
 }
 
 export function calculateCountdown(now: Date, overrideYear?: number): CountdownSnapshot {
   const targetYear = overrideYear ?? getTargetYear(now);
   const target = getTargetMidnight(targetYear);
-  const prevNewYear = new Date(targetYear - 1, 0, 1, 0, 0, 0, 0);
+  const prevNewYear = getTargetMidnight(targetYear - 1);
   const yearSpanMs = Math.max(1, target.getTime() - prevNewYear.getTime());
 
   const diffMs = target.getTime() - now.getTime();
@@ -43,6 +67,7 @@ export function calculateCountdown(now: Date, overrideYear?: number): CountdownS
       totalRemainingMs: 0,
       isNewYear: true,
       yearProgress: 100,
+      timezoneLabel: BANGLADESH_TIMEZONE_LABEL,
     };
   }
 
@@ -64,6 +89,7 @@ export function calculateCountdown(now: Date, overrideYear?: number): CountdownS
     totalRemainingMs: diffMs,
     isNewYear: false,
     yearProgress,
+    timezoneLabel: BANGLADESH_TIMEZONE_LABEL,
   };
 }
 

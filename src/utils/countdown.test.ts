@@ -1,39 +1,50 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  BANGLADESH_TIMEZONE_LABEL,
   calculateCountdown,
   formatCountdownLabel,
+  getTargetMidnight,
   getTargetYear,
   padUnit,
 } from './countdown';
 import { generateBurstVectors, pickBurstShape } from './fireworksEngine';
 
-test('getTargetYear targets next calendar year on New Year Eve', () => {
-  const nye = new Date(2026, 11, 31, 7, 53, 42);
-  assert.equal(getTargetYear(nye), 2027);
+test('getTargetMidnight resolves to 00:00:00 GMT+6 (18:00:00 UTC Dec 31)', () => {
+  const midnight = getTargetMidnight(2027);
+  assert.equal(midnight.toISOString(), '2026-12-31T18:00:00.000Z');
 });
 
-test('getTargetYear stays on current year on January 1st and 2nd', () => {
-  const jan1 = new Date(2027, 0, 1, 0, 15, 0);
-  assert.equal(getTargetYear(jan1), 2027);
-  const jan2 = new Date(2027, 0, 2, 18, 0, 0);
-  assert.equal(getTargetYear(jan2), 2027);
+test('getTargetYear targets next calendar year in Bangladesh time before midnight', () => {
+  // 2026-12-31T17:59:00Z is 2026-12-31 23:59:00 in Bangladesh (GMT+6)
+  const before = new Date('2026-12-31T17:59:00.000Z');
+  assert.equal(getTargetYear(before), 2027);
 });
 
-test('calculateCountdown returns exact remaining units before midnight', () => {
-  const now = new Date(2026, 11, 31, 21, 58, 45);
+test('getTargetYear stays on arrived year on January 1st and 2nd in Bangladesh (GMT+6)', () => {
+  // 2026-12-31T18:00:00Z is 2027-01-01 00:00:00 in Bangladesh (11:30 PM Dec 31 in India)
+  const bangladeshMidnight = new Date('2026-12-31T18:00:00.000Z');
+  assert.equal(getTargetYear(bangladeshMidnight), 2027);
+  const jan2Bd = new Date('2027-01-02T17:59:59.000Z');
+  assert.equal(getTargetYear(jan2Bd), 2027);
+});
+
+test('calculateCountdown returns exact remaining units against Bangladesh GMT+6', () => {
+  // 2026-12-31T15:58:45Z is 2026-12-31 21:58:45 in Bangladesh (2h 1m 15s left)
+  const now = new Date('2026-12-31T15:58:45.000Z');
   const snap = calculateCountdown(now, 2027);
   assert.equal(snap.isNewYear, false);
   assert.equal(snap.days, 0);
   assert.equal(snap.hours, 2);
   assert.equal(snap.minutes, 1);
   assert.equal(snap.seconds, 15);
+  assert.equal(snap.timezoneLabel, BANGLADESH_TIMEZONE_LABEL);
   assert.ok(snap.yearProgress > 99.9 && snap.yearProgress < 100);
 });
 
-test('calculateCountdown clamps cleanly to zero when midnight has passed', () => {
-  const after = new Date(2027, 0, 1, 0, 0, 5);
-  const snap = calculateCountdown(after, 2027);
+test('calculateCountdown celebrates at 23:30 IST (00:00 Bangladesh GMT+6)', () => {
+  const ist1130pm = new Date('2026-12-31T23:30:00+05:30');
+  const snap = calculateCountdown(ist1130pm, 2027);
   assert.equal(snap.isNewYear, true);
   assert.equal(snap.days, 0);
   assert.equal(snap.hours, 0);
