@@ -1,0 +1,6 @@
+{
+  "name": "Happy New Year, Nidhi",
+  "description": "A romantic glassmorphic New Year countdown, photo gallery, live fireworks display, and love letter for Nidhi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
